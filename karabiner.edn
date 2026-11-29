@@ -58,7 +58,6 @@
         :sleep "sleep %s" ; sample placeholder
         :test "/usr/bin/say test"
         :cmux_last_pane "/Applications/cmux.app/Contents/Resources/bin/cmux last-pane"
-        :yabai_swap_space "/Users/kii/bin/yabai-swap-space %s"
         :set_var "/Users/kii/bin/karabiner_state set %s %s"
     }
 
@@ -247,7 +246,6 @@
         :evernote-beginning_of_line {:key :!Cleft_arrow}
         :evernote-end_of_line {:key :!Cright_arrow}
         ; hazeover - focus on one window
-        :activate_hazeover {:key :!!f6}
         ; kitty
         :kitty-prev_tab {:key :!Cleft_arrow}
         :kitty-next_tab {:key :!Cright_arrow}
@@ -300,32 +298,10 @@
             ]
         }
         {
-            :des "Toggle CapsLock w/ FN+CapsLock"
-            :rules [
-                [:!F#Pcaps_lock [:caps_lock [:noti :caps "Caps Lock"]["capslock" 1]] [["capslock" 0]["blocked" 0]]]
-                [:!F#Pcaps_lock [:caps_lock [:noti :caps ""]["capslock" 0]] [["capslock" 1]["blocked" 0]]]
-            ]
-        }
-        {
-            :des "Rotate between Colemak, QWERTY w/ layers and Off w/ FN+LeftShift"
-            :rules [
-                [:!F#Pleft_shift [["blocked" 1]["layer" 1][:set_var "layer" "qwerty"]]["layer" 0]]
-                [:!F#Pleft_shift [["blocked" 1]["layer" 2][:set_var "layer" "off"]]["layer" 1]]
-                [:!F#Pleft_shift [["blocked" 0]["layer" 0][:set_var "layer" "colemak"]]["layer" 2]]
-            ]
-        }
-        {
             :des "AppRun Layer - hold Tab key to activate"
             :rules [
-                [:tab ["apprun" 1] [:!fn_base :!fn_ctrl :!fn_optn :!fn_cmnd :!extend :!blocked] {:alone :tab :afterup ["apprun" 0]}]
+                [:tab ["apprun" 1] [:!fn_base :!extend :!blocked] {:alone :tab :afterup ["apprun" 0]}]
                 :apprun
-                    ;; switch desktops
-                    [:y :!!1]
-                    [:u :!!2]
-                    [:i :!!3]
-                    [:o :!!4]
-                    [:p :!!5]
-                    [:open_bracket :!!6]
                     ;; swap active browser
                     [:right_option [["browser" 0] [:set_var "browser" "vivaldi"]] ["browser" 1]]
                     [:right_option [["browser" 1] [:set_var "browser" "safari"]] ["browser" 0]]
@@ -333,12 +309,6 @@
                     [:spacebar [:open "Safari"] ["browser" 1]]
                     [:right_command [:open "Safari"] ["browser" 0]]
                     [:right_command [:open "Vivaldi"] ["browser" 1]]
-                    ;;; swap shift combos between tiled/stacked
-                    ;;; [:left_shift ["yabai_stack" 0] ["yabai_stack" 1]]
-                    ;;; [:left_shift ["yabai_stack" 1] ["yabai_stack" 0]]
-                    ;;; swap shift combos between tiled/stacked
-                    ;;; [:fn ["yabai_stack" 0] ["yabai_stack" 1]]
-                    ;;; [:fn ["yabai_stack" 1] ["yabai_stack" 0]]
                     ;; keys acting on single apps
                     [:j [:open "Drafts"]]
                     [:n [:open "Ghostty"]]
@@ -349,112 +319,81 @@
             ]
         }
         {
-            :des "Yabai Layers (uses Fn as base trigger)"
+            :des "Window Manager Layer - Paneru (left ctrl) + Fn triggers"
             :rules [
-                [[:left_shift :right_shift] [:yabai_swap_space]]
-                [:fn ["fn_base" 1] nil {:afterup ["fn_base" 0] :alone :!Fbackslash}]
-                [:f24 ["fn_base" 1] nil {:afterup ["fn_base" 0] :alone :!Fbackslash}]
-                [:condi :fn_base :!fn_ctrl :!fn_optn :!fn_cmnd]
-                    [:escape [:yabai_swap_space]]
-                    [:grave_accent_and_tilde [:yabai_swap_space]]
-                    [:caps_lock [:caps_lock [:noti :caps "Caps Lock"]["capslock" 1]] [["capslock" 0]["blocked" 0]]]
-                    [:!Pcaps_lock [:caps_lock [:noti :caps ""]["capslock" 0]] [["capslock" 1]["blocked" 0]]]
-                    [:left_shift [["blocked" 1]["layer" 1][:set_var "layer" "qwerty"]]["layer" 0]]
-                    [:left_shift [["blocked" 1]["layer" 2][:set_var "layer" "off"]]["layer" 1]]
-                    [:left_shift [["blocked" 0]["layer" 0][:set_var "layer" "colemak"]]["layer" 2]]
-                    [:left_control ["fn_ctrl" 1] nil {:afterup ["fn_ctrl" 0]}]
-                    [:left_option  ["fn_optn" 1] nil {:afterup ["fn_optn" 0]}]
-                    [:left_command ["fn_cmnd" 1] nil {:afterup ["fn_cmnd" 0]}]
-                [:condi :fn_base :!fn_ctrl :!fn_optn :!fn_cmnd]
-                    [:w ["fn_optn" 1] nil {:afterup ["fn_optn" 0]}]
-                    [:e ["fn_cmnd" 1] nil {:afterup ["fn_cmnd" 0]}]
-                    ;; switch desktops
+                ;; Fn: triggers only. No output carries the fn modifier, so Wispr Flow
+                ;; (hold = push-to-talk, double tap = hands-free) only ever sees the hold.
+                ;; Fn tap        → desktop 1; on 1, back to the one (2–5) it came from (`paneru send-cmd call desktop_home`)
+                ;; Fn hold alone → real fn after 300ms, held until release (Wispr Flow)
+                ;; Fn + any key  → nothing
+                [:fn ["fn_base" 1] nil {:afterup ["fn_base" 0] :alone "/opt/homebrew/bin/paneru send-cmd call desktop_home" :held :fn :params {:held 300}}]
+                [:f24 ["fn_base" 1] nil {:afterup ["fn_base" 0] :alone "/opt/homebrew/bin/paneru send-cmd call desktop_home" :held :fn :params {:held 300}}]
+                ;; Physical left ctrl is the Paneru layer key; it no longer acts as
+                ;; ctrl (caps lock still does, and is not matched here).
+                ;; Left ctrl tap → desktop 2 (nothing if already there)
+                [:left_control ["wm_ctrl" 1] [:!wm_ctrl] {:afterup ["wm_ctrl" 0] :alone "/opt/homebrew/bin/paneru send-cmd call desktop_2"}]
+                ;; Left option tap → desktop 3 (nothing if already there). Not in Drafts
+                ;; and Alacritty (their own option-tap rules) or DCV (the remote would
+                ;; see a lone Alt press).
+                [:left_option :left_option [:!drafts :!alacritty :!dcvviewer] {:alone "/opt/homebrew/bin/paneru send-cmd call desktop_3"}]
+                [:condi :fn_base]
+                    [:any_key :vk_none]
+                [:condi :wm_ctrl :!wm_shft]
+                    [:left_shift ["wm_shft" 1] nil {:afterup ["wm_shft" 0]}]
+                    ;; switch desktop (Paneru catches hyper+N)
                     [:1 :!!1]
                     [:2 :!!2]
                     [:3 :!!3]
                     [:4 :!!4]
                     [:5 :!!5]
-                    ;; window spacing in Yabai
-                    [:6 :!F6]
-                    [:7 :!F7]
-                    [:8 :!F8]
-                    [:9 :!F9]
-                    [:0 :!F0]
-                    [:z :!Fz]
-                    [:x :!Fx]
-                    [:c :!Fc]
-                    [:b :!Fb]
-                    [:u :!Fu]
-                    [:o :!Fo]
-                    [:i :!Fi]
-                    [:j :!Fj]
-                    [:k :!Fk]
-                    [:l :!Fl]
-                    [:r :!Fr]
-                    [:p :!Fp]
-                    [:f :!Ff]
-                    [:n :!Fm]
-                    [:open_bracket :!Fopen_bracket]
-                    [:close_bracket :!Fclose_bracket]
-                    [:comma :!!left_arrow]
-                    [:period :!!right_arrow]
-                    [:hyphen :!Fhyphen]
-                    [:spacebar :!Fspacebar]
-                    [:tab :!Ftab]
-                    [:equal_sign :!Fequal_sign]
-                    [:hyphen :!Fhyphen]
-                    [:backslash :!Fbackslash]
-                    [:h :!Fbackslash]
-                    [:return_or_enter :!Freturn_or_enter]
+                    ;; Paneru, via F-key chords (see ~/.paneru.lua)
+                    [:open_bracket :!TOf16]           ; move window west
+                    [:close_bracket :!TOf17]          ; move window east
+                    [:hyphen :!TOf18]                 ; narrower
+                    [:equal_sign :!TOf19]             ; wider
+                    [:e :!TOf20]                      ; Colemak "f": float / tile
+                    [:spacebar :!CTOf16]              ; full width
+                    [:comma :!CTOf19]                 ; previous desktop
+                    [:period :!CTOf20]                ; next desktop
                     [:any_key :vk_none]
-                [:condi :fn_ctrl]
-                    [:8 :!FT8]
-                    [:9 :!FT9]
-                    [:0 :!FT0]
-                    [:i :!FTi]
-                    [:j :!FTj]
-                    [:k :!FTk]
-                    [:l :!FTl]
-                    [:any_key :vk_none]
-                [:condi :fn_optn]
-                    [:8 :!FT8]
-                    [:9 :!FT9]
-                    [:0 :!FT0]
-                    [:i :!FOi]
-                    [:j :!FOj]
-                    [:k :!FOk]
-                    [:l :!FOl]
-                    [:comma :!!left_arrow]
-                    [:period :!!right_arrow]
-                    [:any_key :vk_none]
-                [:condi :fn_cmnd]
-                    [:8 :!FT8]
-                    [:9 :!FT9]
-                    [:0 :!FT0]
-                    [:i :!FCi]
-                    [:j :!FCj]
-                    [:k :!FCk]
-                    [:l :!FCl]
+                [:condi :wm_ctrl :wm_shft]
+                    ;; move window to desktop N (F16..F20)
+                    [:1 :f16]
+                    [:2 :f17]
+                    [:3 :f18]
+                    [:4 :f19]
+                    [:5 :f20]
                     [:any_key :vk_none]
             ]
         }
         {
-            :des "System Keys Layer - hold ESC to activate (internal keyboard only)"
+            :des "Escape Layer - hold ESC (built-in keyboard): keyboard layout, caps lock, plain F-keys"
             :rules [
-                [:escape ["system_keys" 1] [:!kninepro :!nuphyair60he] {:afterup ["system_keys" 0] :alone :escape}]
-                :system_keys
-                    [:f1 :display_brightness_decrement]
-                    [:f2 :display_brightness_increment]
-                    [:f3 :mission_control]
-                    [:f4 :launchpad]
-                    [:f5 :illumination_decrement]
-                    [:f6 :illumination_increment]
-                    [:f7 :rewind]
-                    [:f8 :play_or_pause]
-                    [:f9 :fast_forward]
-                    [:f10 :mute]
-                    [:f11 :volume_decrement]
-                    [:f12 :volume_increment]
+                [:#Pescape ["esc_layer" 1] [:!kninepro :!nuphyair60he :!extend] {:afterup ["esc_layer" 0] :alone :escape}] ; #P: still works while caps lock is on
+                :esc_layer
+                    ;; keyboard layout: 1 Colemak, 2 QWERTY, 3 Off
+                    [:1 [["blocked" 0]["layer" 0][:set_var "layer" "colemak"]]]
+                    [:2 [["blocked" 1]["layer" 1][:set_var "layer" "qwerty"]]]
+                    [:3 [["blocked" 1]["layer" 2][:set_var "layer" "off"]]]
+                    ;; F-row → plain F1–F12 (the bare F-row sends system keys, see below)
+                    [:f1 :f1]
+                    [:f2 :f2]
+                    [:f3 :f3]
+                    [:f4 :f4]
+                    [:f5 :f5]
+                    [:f6 :f6]
+                    [:f7 :f7]
+                    [:f8 :f8]
+                    [:f9 :f9]
+                    [:f10 :f10]
+                    [:f11 :f11]
+                    [:f12 :f12]
+                    ;; caps lock (physical caps is ctrl otherwise)
+                    ;; one rule, whatever the current state: Karabiner's idea of the caps
+                    ;; lock state can drift, so don't branch on it. Held 150ms because macOS
+                    ;; ignores very short caps lock presses. [:noti ...""] clears the old
+                    ;; on-screen message; macOS shows its own caps lock indicator.
+                    [:##caps_lock [{:key :caps_lock :hold_down_ms 150} [:noti :caps ""]]]
                     [:any_key :vk_none]
                     [:any_consumer :vk_none]
             ]
@@ -462,10 +401,6 @@
         {
             :des "Ghostty Layers"
             :rules [
-                [:condi :fn_desk]
-                    [:j :!!left_arrow]
-                    [:l :!!right_arrow]
-                    [:any_key :vk_none]
                  [:condi :fn_tmux :cmux]
                     [:i :!TOup_arrow]
                     [:j :!TOleft_arrow]
@@ -508,22 +443,12 @@
             :rules [
                 [:condi :!blocked :!extend :!apprun]
                     ; global shortcuts
-                    [:left_control :left_control nil {:alone :!Fbackslash}]
-                    [:right_control :right_control nil {:alone :!Fbackslash}]
                     ; [:delete_or_backspace :!Odelete_or_backspace]
-                    [:left_option :left_option nil {:alone :!Fspacebar}]
-                    [:return_or_enter nil nil {:alone :return_or_enter :held [:yabai_swap_space]}]
-                    ; Yabai: switch between apps in the stack OR tiled using shift
-                    [:left_shift :left_shift [["yabai_stack" 0]] {:alone :!Fcomma}]
-                    [:right_shift :right_shift [["yabai_stack" 0]] {:alone :!Fperiod}]
-                    [:left_shift :left_shift [["yabai_stack" 1]] {:alone :!Fj}]
-                    [:right_shift :right_shift [["yabai_stack" 1]] {:alone :!Fl}]
-                    [:open_bracket nil nil {:alone :open_bracket :held :!!left_arrow}]
-                    [:close_bracket nil nil {:alone :close_bracket :held :!!right_arrow}]
+                    ; Paneru: tap left/right shift to focus west/east
+                    [:left_shift :left_shift nil {:alone :!CTOf17}]
+                    [:right_shift :right_shift nil {:alone :!CTOf18}]
                     ; global
                     [:##caps_lock :left_control nil {:alone :escape}]
-                    [:f5 :!Fh]                                                 ; toggle show desktop
-                    [:f6 :activate_hazeover]                                   ; activate hazeover
                     [:!Th :delete_or_backspace]
                     [:!Sspacebar :spacebar]
                     ; chrome
@@ -556,8 +481,8 @@
                     ; rotate between ctrl+a & ctrl+b as a tmux prefix
                     [:!Qspacebar ["tmux_prefix" 1] [:ghostty ["tmux_prefix" 0]]]
                     [:!Qspacebar ["tmux_prefix" 0] [:ghostty ["tmux_prefix" 1]]]
-                    [:!Cf [:!Ta :c] :ghostty]           ; Cmd+T on Colemak
-                    [:!Cw [:!Ta :k] :ghostty]
+                    [:!Cf [:!Tb :c] :ghostty]           ; Cmd+T on Colemak → herdr new tab (prefix ctrl+b, c)
+                    [:!Cw [:!Tb :!Sx] :ghostty]         ; Cmd+W → herdr close tab (prefix ctrl+b, shift+x)
                     [:!C0 [:!Ta :0] :ghostty]
                     [:!C1 [:!Ta :1] :ghostty]
                     [:!C2 [:!Ta :2] :ghostty]
@@ -710,41 +635,45 @@
             ]
         }
         {
+            :des "Function row → system keys (older Apple layout)"
+            :rules [
+                ;; macOS keeps "Use F1, F2, etc. as standard function keys" ON, so
+                ;; F-keys sent by Karabiner (Esc layer, Space layer 1..=) stay real
+                ;; F-keys. Only the physical F-row is turned into system keys here.
+                [:f1 :display_brightness_decrement]
+                [:f2 :display_brightness_increment]
+                [:f3 :mission_control]
+                [:f4 :launchpad]
+                [:f5 :illumination_decrement]
+                [:f6 :illumination_increment]
+                [:f7 :rewind]
+                [:f8 :play_or_pause]
+                [:f9 :fast_forward]
+                [:f10 :mute]
+                [:f11 :volume_decrement]
+                [:f12 :volume_increment]
+            ]
+        }
+        {
             :des "Extended Layer - Spacebar"
             :rules [
                 [:##spacebar [["extend" 1][:is_in_gdoc]] :!blocked {:afterup [["extend" 0]["in-gdoc" 0]["tab_chord" 0]] :alone :spacebar}]
-                :tab_chord
-                    [:tab [:yabai_swap_space ["tab_chord" 0]] ["tab_chord" 1] {:delayed {:invoked ["tab_chord" 0] :cancelled ["tab_chord" 0]}}]
-                    ; [:tab [:ping ["tab_chord" 0]] ["tab_chord" 1] {:delayed {:invoked ["tab_chord" 0] :cancelled ["tab_chord" 0]}}]
                 :tilde_chord
-                    [:non_us_backslash [:f12 ["tilde_chord" 0]] ["tilde_chord" 1] {:delayed {:invoked ["tilde_chord" 0] :cancelled ["tilde_chord" 0]}}]
-                    [:grave_accent_and_tilde [:f12 ["tilde_chord" 0]] ["tilde_chord" 1] {:delayed {:invoked ["tilde_chord" 0] :cancelled ["tilde_chord" 0]}}]
+                    [:non_us_backslash [:f12 ["tilde_chord" 0]] ["tilde_chord" 1] {:delayed {:invoked ["tilde_chord" 0] :canceled ["tilde_chord" 0]}}]
+                    [:grave_accent_and_tilde [:f12 ["tilde_chord" 0]] ["tilde_chord" 1] {:delayed {:invoked ["tilde_chord" 0] :canceled ["tilde_chord" 0]}}]
                 :extend
                     ;~ system wide shortcuts for top utilities
                     [:escape            nil nil {:alone :escape :held :system-force_quit_apps}]
-                    ; [:non_us_backslash  nil nil {:alone :!Fh    :held :activate_hazeover}]
-                    [:non_us_backslash ["tilde_chord" 1] nil {:delayed {:invoked [:f11 ["tilde_chord" 0]] :cancelled ["tilde_chord" 0]}}]
-                    [:grave_accent_and_tilde ["tilde_chord" 1] nil {:delayed {:invoked [:f11 ["tilde_chord" 0]] :cancelled ["tilde_chord" 0]}}]
-                    [:tab ["tab_chord" 1] nil {:delayed {:invoked [:!Fbackslash ["tab_chord" 0]] :cancelled ["tab_chord" 0]}}]
-                    [:return_or_enter :!Fspacebar]
+                    [:non_us_backslash ["tilde_chord" 1] nil {:delayed {:invoked [:f11 ["tilde_chord" 0]] :canceled ["tilde_chord" 0]}}]
+                    [:grave_accent_and_tilde ["tilde_chord" 1] nil {:delayed {:invoked [:f11 ["tilde_chord" 0]] :canceled ["tilde_chord" 0]}}]
                     ;~ placing this up here to precede the general declaration of number -> functions
                     [:##2 :!Cs :drafts]
                     ;~ power apps & window positioning - 1 hand switching
-                    [:!Rq :!!1]
-                    [:!Rw :!!2]
-                    [:!Re :!!3]
-                    [:!Rr :!!4]
-                    [:!Rt :!!5]
-                    [:!Ry :!!6]
-                    [:q ["fn_base" 1] nil {:afterup ["fn_base" 0] :alone :!!1}]
-                    [:w ["fn_ctrl" 1] nil {:afterup ["fn_ctrl" 0] :alone :!!2}]
-                    [:e ["fn_desk" 1] nil {:afterup ["fn_desk" 0] :alone :!!3}]
-                    [:r ["fn_tmux" 1] nil {:afterup ["fn_tmux" 0] :alone :!!4}]
-                    [:t :vk_none nil {:alone :!!5}]
-                    [:y :!Fbackslash nil]
+                    ;; space + r held: tmux/pane navigation layer (fn_tmux, see Ghostty Layers)
+                    [:r ["fn_tmux" 1] nil {:afterup ["fn_tmux" 0]}]
                     ;~ switch from one stack to the other
-                    ; [:left_shift :left_shift nil {:alone :!Fj}]
-                    ; [:right_shift :right_shift nil {:alone :!Fl}]
+                    ; [:left_shift :left_shift nil {:alone :!CTOf17}]
+                    ; [:right_shift :right_shift nil {:alone :!CTOf18}]
                     ;~* function keys & social apps
                     [:##1          nil nil {:alone :f1  :held [:open "Transmission"]}]
                     [:##2          nil nil {:alone :f2  :held [:open "Google Chrome"]}]
@@ -818,8 +747,9 @@
                     [:!Tk [:escape :!Tw :down_arrow] :ghostty]
                     [:!Ti [:escape :!Tw :up_arrow] :ghostty]
                     [:!Tl [:escape :!Tw :right_arrow] :ghostty]
-                    [:comma [:!Ta :p] :ghostty]
-                    [:period [:!Ta :n] :ghostty]
+                    ;; herdr (prefix ctrl+b): previous / next tab
+                    [:comma [:!Tb :p] :ghostty]
+                    [:period [:!Tb :n] :ghostty]
                      ; goodnotes
                     [:g :e :goodnotes]
                     [:v :p :goodnotes]
@@ -937,9 +867,7 @@
                     [:##semicolon :delete_forward]
                     ; spaces navigation
                     ; [:n :!!left_arrow]
-                    [:m :!!left_arrow]
                     [:b :spacebar]
-                    [:slash :!!right_arrow]
                     ; [:left_shift :!!left_arrow]
                     ; [:right_shift :!!right_arrow]
                     ; undo, cut, copy, paste on colemak
